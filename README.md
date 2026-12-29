@@ -1,2 +1,2 @@
 # A comprehensive Rcace Circuit builder.
-Creat CSV/KML for DIY GPS Timer.
+Creat CSV/KML circuit data for DIY GPS Timer.
