@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Circuits">
+<title>Circuit Builder</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="map"></canvas>
+
+<!-- top bar -->
+<header id="top">
+  <button id="btnMenu" class="ic" aria-label="Circuits">&#9776;</button>
+  <button id="btnName" class="name"><span id="nameText">New circuit</span><small id="infoText"></small></button>
+  <button id="btnUndo" class="ic" aria-label="Undo" disabled>&#8630;</button>
+</header>
+
+<!-- map buttons -->
+<div id="fab">
+  <button id="btnSearch" class="ic" aria-label="Search">&#128269;</button>
+  <button id="btnFind" class="ic" aria-label="Find tracks">&#127937;</button>
+  <button id="btnLayer" class="ic" aria-label="Map type">&#9638;</button>
+  <button id="btnLocate" class="ic" aria-label="My location">&#9678;</button>
+  <button id="btnZoomIn" class="ic" aria-label="Zoom in">+</button>
+  <button id="btnZoomOut" class="ic" aria-label="Zoom out">&minus;</button>
+</div>
+
+<div id="toast" hidden></div>
+<div id="attrib"></div>
+
+<!-- bottom sheet -->
+<section id="sheet">
+  <nav id="tabs">
+    <button data-tab="track" class="on">Track</button>
+    <button data-tab="start">Start</button>
+    <button data-tab="corners">Corners</button>
+    <button data-tab="save">Save</button>
+  </nav>
+
+  <div class="pane" id="pane-track">
+    <p class="hint" id="trackHint">Tap the map to add points around the track. Drag a point to move it, tap it to select.</p>
+    <div class="row">
+      <button id="btnTidy">Tidy line</button>
+      <button id="btnDelPt" class="danger" disabled>Delete point</button>
+      <button id="btnClearPts" class="ghost">Clear</button>
+    </div>
+    <div class="row field">
+      <label>Road width</label>
+      <button class="step" data-step="width" data-d="-1">&minus;</button>
+      <span id="widthVal">10 m</span>
+      <button class="step" data-step="width" data-d="1">+</button>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-start" hidden>
+    <p class="hint">Tap the track where the start/finish is. The arrow shows the riding direction.</p>
+    <div class="row">
+      <button id="btnReverse">&#8646; Reverse direction</button>
+    </div>
+    <div class="row seg" id="sfType">
+      <button data-sf="line" class="on">Line (new)</button>
+      <button data-sf="point">Point + radius (old)</button>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-corners" hidden>
+    <p class="hint" id="cornerHint">Orange = right-hand corner, blue = left, green = straight. Drag a mark along the track; tap it to select.</p>
+    <div class="row">
+      <button id="btnAuto">Auto</button>
+      <button id="btnAddC">+ Corner</button>
+      <button id="btnAddS">+ Straight</button>
+      <button id="btnDelMark" class="danger" disabled>Delete</button>
+    </div>
+    <div class="row field">
+      <label>Min corner angle</label>
+      <button class="step" data-step="angle" data-d="-1">&minus;</button>
+      <span id="angleVal">20&deg;</span>
+      <button class="step" data-step="angle" data-d="1">+</button>
+    </div>
+    <div class="row field">
+      <label>Min straight</label>
+      <button class="step" data-step="straight" data-d="-1">&minus;</button>
+      <span id="straightVal">40 m</span>
+      <button class="step" data-step="straight" data-d="1">+</button>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-save" hidden>
+    <p class="hint" id="saveHint"></p>
+    <div class="row">
+      <button id="btnCopy" class="primary">Copy for timer</button>
+      <button id="btnShare">Share / save file</button>
+    </div>
+    <div class="row seg" id="fmt">
+      <button data-fmt="csv" class="on">CSV (recommended)</button>
+      <button data-fmt="kml">KML</button>
+    </div>
+    <div class="row">
+      <button id="btnKeep">Keep on this phone</button>
+    </div>
+  </div>
+</section>
+
+<!-- dialogs -->
+<dialog id="dlgName">
+  <form method="dialog">
+    <h3>Circuit name</h3>
+    <input id="inName" maxlength="40" autocomplete="off" autocapitalize="words">
+    <p class="hint">Letters, numbers, spaces, - . ( ). The file is named after it (spaces become _).</p>
+    <menu><button value="cancel">Cancel</button><button value="ok" class="primary">OK</button></menu>
+  </form>
+</dialog>
+
+<dialog id="dlgSearch">
+  <form method="dialog" id="searchForm">
+    <h3>Find a place</h3>
+    <input id="inSearch" placeholder="e.g. Yong An kart, Taoyuan" autocomplete="off">
+    <ul id="searchResults"></ul>
+    <menu><button value="cancel">Close</button><button id="btnDoSearch" value="" class="primary">Search</button></menu>
+  </form>
+</dialog>
+
+<dialog id="dlgLib">
+  <form method="dialog">
+    <h3>Circuits</h3>
+    <div class="row">
+      <button id="btnNew" value="">+ New</button>
+      <button id="btnImport" value="">Open file&hellip;</button>
+      <button id="btnBackup" value="">Backup all</button>
+    </div>
+    <ul id="libList"></ul>
+    <p class="hint small">Kept in this browser. Use "Backup all" now and then &mdash; a phone can clear web app data.</p>
+    <menu><button value="cancel">Close</button></menu>
+  </form>
+  <input type="file" id="fileIn" accept=".csv,.CSV,.kml,.KML,.json,text/csv,application/vnd.google-earth.kml+xml,application/json" hidden>
+</dialog>
+
+<!-- track finder bar (not a dialog: the map stays usable) -->
+<div id="osmBar" hidden>
+  <p id="osmText">Searching&hellip;</p>
+  <div class="row"><button id="btnOsmCancel" class="ghost">Cancel</button><button id="btnUseOsm" class="primary" disabled>Use this track</button></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
